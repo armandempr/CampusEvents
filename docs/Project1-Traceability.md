@@ -30,7 +30,7 @@ The full per requirement matrix is `RTM.MD` in the repository root (kept up to d
 | NFR-PER-002 | Database-side filter, count, order, `Skip/Take` | Source review of public and Administrator queries (both materialize only the page) | IMPLEMENTED—UNVERIFIED | No SQL capture taken this lesson |
 | NFR-USA/ACC/COM | Razor, `site.css` | Browser, keyboard, two browsers and viewport checks | PARTIAL | NOT EXECUTED, to be done by the student |
 | AC-011 | All quality checks | Browser quality checks outstanding | PARTIAL | |
-| AC-012 | `cems-ci.yml`, Release package | Local publish only. CI run on GitHub not yet executed | PARTIAL | Deployment is Lesson 10 |
+| AC-012 | `cems-ci.yml`, Release package | Local publish, and a green GitHub Actions run (100 of 100 tests, Release ZIP with SHA-256), see the CI run record below | PARTIAL | Deployment is Lesson 10 |
 | AC-013 | `README.md` | Rewritten with real paths, SDK and commands. Commands not re-run from a clean clone | IMPLEMENTED—UNVERIFIED | |
 
 ## Evidence context (Lesson 09)
@@ -48,10 +48,18 @@ Date: 2026-12-11 | Environment / dataset: Windows 11, .NET SDK 10.0.405, SQL Ser
 
 `tests/CampusEvents.Tests/HardeningHttpTests.cs`, 10 cases: policy attribute placement (1), 429 allow, refuse, create nothing, recover (1), generic 500 page (1), HTTP log metadata only for 200, 429 and 500 (1), security events with ids only and foreign roster leaks nothing (1), five lock-wait schedules (5: Publish, Organizer Cancel, Administrator Cancel, Registration Cancel, Register).
 
+### GitHub Actions CI run (observed 2026-12-11)
+
+- Workflow: CEMS CI, pull request #2 (`lesson-09` into `main`), run URL https://github.com/armandempr/CampusEvents/actions/runs/48900739375, result success, about 10 minutes.
+- Source commit tested: `4bb330431bb91a47de68b61c47a7e1ce5445d454` (Lesson 09 commit). GitHub built the pull request merge commit `18275bc03b426c19e062160649296b771383c3ee`.
+- Tests on the runner (real SQL Server LocalDB): Passed 100, Failed 0, Skipped 0, Total 100.
+- Release ZIP SHA-256 from the run: `96F523D09BDADF99E867A294FCEBB98D160B6806876E18BD56228D3C09272D13`. Artifacts uploaded: `cems-release-18275bc03b426c19e062160649296b771383c3ee` and `cems-test-results-48900739375`.
+- The failing test gate demonstration (a broken assertion stopping the release) has not been run yet.
+
 ### Not done or not possible here
 
 - Reverse order lock tests (command first, then Edit) and Edit blocked behind each command were not written. The Register/Edit pair keeps its Lesson 7 ordered tests.
 - Application time zone and daylight saving policy: BLOCKED—POLICY UNDECIDED.
 - Browser, keyboard, two browser, viewport and timing checks: NOT EXECUTED.
-- GitHub Actions run and failure gate demonstration: not executed until the workflow is on GitHub.
+- CI failure gate demonstration (broken test stops the Release): not executed.
 - Host controls (SQL principals, secrets, key ring, proxy, TLS, log sink, retention, RPO and RTO): pending Lesson 10.

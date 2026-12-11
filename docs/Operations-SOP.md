@@ -14,7 +14,8 @@ Standard procedure for a planned change. Host names and people are not decided y
 
 - Built by the CI workflow `.github/workflows/cems-ci.yml`: restore, Release build, tests against real SQL Server LocalDB, publish, `cems-release.zip` and its SHA-256 in the run summary.
 - Local copy for this lesson: `dotnet publish src/CampusEvents/CampusEvents.csproj -c Release -o artifacts/CampusEvents-Release`, then `tar` and `certutil -hashfile ... SHA256`. The `artifacts/` folder is ignored by git.
-- Digest and commit of the approved package are recorded in `docs/Project1-Traceability.md` (local build) and are filled in from the CI run once the workflow has run on GitHub.
+- CI evidence: run https://github.com/armandempr/CampusEvents/actions/runs/48900739375, source commit `4bb330431bb91a47de68b61c47a7e1ce5445d454`, 100 of 100 tests passed, Release ZIP SHA-256 `96F523D09BDADF99E867A294FCEBB98D160B6806876E18BD56228D3C09272D13`.
+- The earlier local tar digest is recorded in `docs/Project1-Traceability.md`. The approved package for promotion is the CI ZIP.
 
 ## Rules
 

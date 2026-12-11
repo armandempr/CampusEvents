@@ -85,5 +85,5 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | AC-009 Controlled failure feedback | Expected refusals plus the generic 500 page | Existing refusal tests plus fault test | VERIFIED FOR LESSON SLICE | 9 | |
 | AC-010 Automated critical tests | xUnit projects | 100 of 100 passing, including registration eligibility, capacity and an authorization-sensitive workflow | PARTIAL | 2–9 | Final acceptance after Lessons 9–10 |
 | AC-011 Quality attributes | — | — | PARTIAL | 9 | |
-| AC-012 Deployed and demonstrated | Azure | — | PLANNED | 10 | |
+| AC-012 Deployed and demonstrated | Azure | CI run green with a Release ZIP and SHA-256 (Lesson 9). Not deployed | PARTIAL | 9–10 | |
 | AC-013 Setup documentation | `README.md` | — | PARTIAL | 1, 10 | |
