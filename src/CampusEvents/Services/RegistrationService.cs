@@ -30,10 +30,7 @@ public class RegistrationService
 		await using var transaction = await _context.Database.BeginTransactionAsync();
 
 		// locks the event row, anyone else registering for it waits here until we commit
-		var eventItem = await _context.Events.FromSqlInterpolated($@"
-				SELECT *
-				FROM [Events] WITH (UPDLOCK, HOLDLOCK)
-				WHERE [Id] = {eventId}").SingleOrDefaultAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, eventId);
 
 		if (eventItem is null)
 		{
