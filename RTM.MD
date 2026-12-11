@@ -4,9 +4,9 @@ Consolidated record of how each SRS requirement is implemented and verified. Pla
 
 **Status values:** `PLANNED`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LESSON SLICE`, `PARTIAL`, `DEFERRED`, `FAILED`, `NOT EXECUTED`.
 
-**Evidence so far (through Lesson 07), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 69 of 69 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
+**Evidence so far (through Lesson 08), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 90 of 90 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
 
-Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`, `docs/lesson-05-traceability.md`, `docs/lesson-06-traceability.md`, `docs/lesson-07-traceability.md`.
+Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`, `docs/lesson-05-traceability.md`, `docs/lesson-06-traceability.md`, `docs/lesson-07-traceability.md`, `docs/lesson-08-traceability.md`.
 
 ## Use cases
 
@@ -17,9 +17,9 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | UC-003 Register for an event | `RegistrationService`, `RegistrationsController.Register`, Details form | Service, HTTP and race tests; curl; SQL lock experiment | VERIFIED FOR LESSON SLICE | 7 | Browser check pending |
 | UC-004 Review and cancel own registrations | `RegistrationsController.Mine/Cancel`, `Mine.cshtml` | Scope, forged-id and cancellation tests; curl | VERIFIED FOR LESSON SLICE | 7 | Browser check pending |
 | UC-005 Create and manage owned event | `EventsController.Manage/Create/Edit/Publish/Cancel/Delete`, `Views/Events/*` | Organizer HTTP/persistence tests; curl scenarios | PARTIAL | 5–6 | Full lifecycle done; draft delete and capacity floor still need the registration count (Lesson 7) |
-| UC-006 Review registrations for owned event | Organizer registration view | — | PLANNED | 8 | |
-| UC-007 Manage categories and organizer access | Administrator pages | — | PLANNED | 8 | |
-| UC-008 Administrative event oversight | `AdminController.Events` (paged) | — | PLANNED | 8 | CR-005 |
+| UC-006 Review registrations for owned event | `EventsController.Registrations`, `Registrations.cshtml` | Owner, foreign, Participant and dual-role tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | Browser check pending |
+| UC-007 Manage categories and organizer access | `AdminUsersController`, `AdminCategoriesController` | Role, category and delete tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | Browser check pending |
+| UC-008 Administrative event oversight | `AdminController.Events/CancelEvent` | Paging, boundary and cancellation tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | CR-005 |
 
 ## Functional requirements
 
@@ -41,27 +41,27 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | FR-EVT-011 Delete draft | `Delete` GET, `DeleteConfirmed` POST with registration check | Delete tests and registration guard test; curl | VERIFIED FOR LESSON SLICE | 6–7 | |
 | FR-REG-001–005 Register, confirm, duplicates, capacity, eligibility | `RegistrationService` | Service and HTTP tests; curl for Draft, Cancelled, started, duplicate and full | VERIFIED FOR LESSON SLICE | 7 | |
 | FR-REG-006–008 View, cancel, release capacity | `Mine`, `Cancel` | Tests and curl; release verified by a follow-up registration | VERIFIED FOR LESSON SLICE | 7 | |
-| FR-REG-009–010 Organizer registration list and count | Organizer registration view | — | PLANNED | 8 | |
-| FR-ADM-001 Administrative access | Role-restricted admin actions | Role mechanism tested with a test-only endpoint | PARTIAL | 4, 8 | Real admin pages in Lesson 8 |
-| FR-ADM-002 Manage Organizer access | Admin user management | — | PLANNED | 8 | |
-| FR-ADM-003 Event oversight list (10/25/50) | `AdminController.Events` | — | PLANNED | 8 | Distinct from public `FR-SRH-009` |
-| FR-ADM-004 Cancel any eligible event | Admin cancel action | — | PLANNED | 8 | |
-| FR-ADM-005–007 Category create, edit, delete | Admin category pages | — | PLANNED | 8 | |
+| FR-REG-009–010 Organizer registration list and count | `EventsController.Registrations` | Owner/foreign/dual-role tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | |
+| FR-ADM-001 Administrative access | Class-level Administrator role on three controllers | Four-route denial tests; HTTP anonymous, Organizer and Administrator | VERIFIED FOR LESSON SLICE | 4, 8 | |
+| FR-ADM-002 Manage Organizer access | `AdminUsersController` | Grant/remove membership test; HTTP | VERIFIED FOR LESSON SLICE | 8 | |
+| FR-ADM-003 Event oversight list (10/25/50) | `AdminController.Events` | Boundary and 57-Event paging tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | Distinct from public `FR-SRH-009` |
+| FR-ADM-004 Cancel any eligible event | `AdminController.CancelEvent` | Cross-owner, token and ineligible-state tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | |
+| FR-ADM-005–007 Category create, edit, delete | `AdminCategoriesController` | Conflict, index and delete tests; HTTP | VERIFIED FOR LESSON SLICE | 8 | |
 
 ## Business rules
 
 | Requirement | Implementation / Artifact | Verification / Evidence | Status | Lesson | Notes |
 | --- | --- | --- | --- | --- | --- |
 | BR-AUT-001, BR-AUT-003–004 Auth, admin-only, server enforcement | `[Authorize]`, role checks | Anonymous and role-probe tests | PARTIAL | 4 | Completes with Lessons 5–8 |
-| BR-AUT-002 Owner-scoped Organizer actions | Owner predicate on Manage/Edit/Publish/Cancel/Delete | Foreign-owner tests return 404 and leave rows unchanged | VERIFIED FOR LESSON SLICE | 5–6 | Dual-role Administrator read exception arrives in Lesson 8 |
+| BR-AUT-002 Owner-scoped Organizer actions | Owner predicate on Manage/Edit/Publish/Cancel/Delete | Foreign-owner tests return 404 and leave rows unchanged | VERIFIED FOR LESSON SLICE | 5–6 | Dual-role Administrator read exception tested in Lesson 8 |
 | BR-EVT-001, 003, 004 Dates, capacity, category | `EventInputModel`, Category lookup, check constraints and foreign key | Invalid Create tests (time, capacity, category) | VERIFIED FOR LESSON SLICE | 2, 5 | Form-level rejection tested; database constraints still not directly written to |
 | BR-EVT-005 Public shows Published upcoming only | `Index` predicate | Catalog tests | IMPLEMENTED—UNVERIFIED | 2–3 | |
 | BR-REG-001–006 Registration rules | `RegistrationService`, unique index, `Cancel` ownership and time checks | Service, HTTP and race tests; curl | VERIFIED FOR LESSON SLICE | 7 | |
 | BR-EVT-002, 006, 007 Publish future only, cancel before start, no republish | `Publish`, `Cancel` guards | Boundary tests (exact and past start); curl | VERIFIED FOR LESSON SLICE | 6 | |
 | BR-EVT-008–010 Draft delete, capacity floor, cancelled not editable | `DeleteConfirmed`, Edit guards under the Event lock | Delete, floor and ordered/competing tests; curl | VERIFIED FOR LESSON SLICE | 6–7 | |
 | BR-REG-001–006 Registration rules | Registration service | — | PLANNED | 7 | |
-| BR-CAT-001 Case-insensitive unique names | — | — | DEFERRED | 8 | |
-| BR-CAT-002 Protect referenced categories | `DeleteBehavior.Restrict` | Migration inspection | IMPLEMENTED—UNVERIFIED | 2 | |
+| BR-CAT-001 Case-insensitive unique names | Collation `SQL_Latin1_General_CP1_CI_AS`, unique `IX_Categories_Name`, pre-check | HTTP and direct SQL duplicate tests; curl | VERIFIED FOR LESSON SLICE | 8 | |
+| BR-CAT-002 Protect referenced categories | `DeleteBehavior.Restrict`, in-use check | In-use refused and unused deleted tests; HTTP | VERIFIED FOR LESSON SLICE | 2, 8 | |
 
 ## Non-functional requirements and acceptance criteria
 
@@ -79,11 +79,11 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | AC-002 Account acceptance | Identity | Automated + HTTP | VERIFIED FOR LESSON SLICE | 4 | |
 | AC-003 Organizer workflow acceptance | Create, Edit, Publish, Cancel, Delete | Automated + HTTP | PARTIAL | 5–6 | Registration-dependent rules remain |
 | AC-004 Registration acceptance | Register, Mine, Cancel | Automated + HTTP | VERIFIED FOR LESSON SLICE | 7 | |
-| AC-005 Server-enforced capacity, duplicates, status, ownership | Service and guards | Automated + HTTP | PARTIAL | 7–8 | Category rules arrive in Lesson 8 |
-| AC-006–007 Organizer registration view, admin acceptance | Later lessons | — | PLANNED | 8 | |
+| AC-005 Server-enforced capacity, duplicates, status, ownership | Service, guards, category index | Automated + HTTP | VERIFIED FOR LESSON SLICE | 7–8 | |
+| AC-006–007 Organizer registration view, admin acceptance | Lesson 8 pages | Automated + HTTP | VERIFIED FOR LESSON SLICE | 8 | Browser check pending |
 | AC-008 Data persists | SQL Server | Restart check on LocalDB | PARTIAL | 2, 10 | Redeployment check in Lesson 10 |
 | AC-009 Controlled failure feedback | — | — | PARTIAL | 9 | |
-| AC-010 Automated critical tests | xUnit projects | 69 of 69 passing, including registration eligibility, capacity and an authorization-sensitive workflow | PARTIAL | 2–9 | Final acceptance after Lessons 8–10 |
+| AC-010 Automated critical tests | xUnit projects | 90 of 90 passing, including registration eligibility, capacity and an authorization-sensitive workflow | PARTIAL | 2–9 | Final acceptance after Lessons 9–10 |
 | AC-011 Quality attributes | — | — | PARTIAL | 9 | |
 | AC-012 Deployed and demonstrated | Azure | — | PLANNED | 10 | |
 | AC-013 Setup documentation | `README.md` | — | PARTIAL | 1, 10 | |
