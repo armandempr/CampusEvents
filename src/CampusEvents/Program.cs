@@ -49,3 +49,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+// lets the http tests find the app entry point
+public partial class Program { }
