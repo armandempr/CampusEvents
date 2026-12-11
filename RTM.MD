@@ -1,0 +1,83 @@
+# CEMS Requirements Traceability Matrix (RTM)
+
+Consolidated record of how each SRS requirement is implemented and verified. Planned work, implemented behavior, automated test results and manual observations are kept separate. Rows are updated lesson by lesson; detailed evidence lives in `docs/`.
+
+**Status values:** `PLANNED`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LESSON SLICE`, `PARTIAL`, `DEFERRED`, `FAILED`, `NOT EXECUTED`.
+
+**Evidence so far (through Lesson 04), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 25 of 25 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
+
+Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`.
+
+## Use cases
+
+| Requirement | Implementation / Artifact | Verification / Evidence | Status | Lesson | Notes |
+| --- | --- | --- | --- | --- | --- |
+| UC-001 Browse, search, view events | `EventsController.Index/Details`, `Views/Events/*` | Catalog, search, filter, paging and Details tests; HTTP checks | PARTIAL | 2–3 | Registration availability and Cancelled-event Details still open |
+| UC-002 Account and authenticate | `AccountController`, Identity, `Views/Account/*` | 8 HTTP tests; curl scenarios | VERIFIED FOR LESSON SLICE | 4 | Browser UI check pending |
+| UC-003 Register for an event | Registration workflow | — | PLANNED | 7 | |
+| UC-004 Review and cancel own registrations | Participant registration list | — | PLANNED | 7 | |
+| UC-005 Create and manage owned event | Organizer event pages | — | PLANNED | 5–6 | |
+| UC-006 Review registrations for owned event | Organizer registration view | — | PLANNED | 8 | |
+| UC-007 Manage categories and organizer access | Administrator pages | — | PLANNED | 8 | |
+| UC-008 Administrative event oversight | `AdminController.Events` (paged) | — | PLANNED | 8 | CR-005 |
+
+## Functional requirements
+
+| Requirement | Implementation / Artifact | Verification / Evidence | Status | Lesson | Notes |
+| --- | --- | --- | --- | --- | --- |
+| FR-ACC-001–002 Register, unique identity | `AccountController.Register`, `RequireUniqueEmail` | Duplicate-registration test; curl duplicate returned "is already taken." | VERIFIED FOR LESSON SLICE | 4 | |
+| FR-ACC-003–004 Login, generic failure | `AccountController.Login`, `SignInManager` | Same-error test; curl unknown email vs wrong password | VERIFIED FOR LESSON SLICE | 4 | |
+| FR-ACC-005 Logout | `AccountController.Logout` (POST, antiforgery) | Logout token test; curl | VERIFIED FOR LESSON SLICE | 4 | |
+| FR-ACC-006 Protected operations | `[Authorize]` on controllers | Anonymous redirect test; curl | PARTIAL | 4 | Extends to registration, Organizer and Admin actions in later lessons |
+| FR-ACC-007 Login return flow | Local `ReturnUrl` check | Local and external return tests; curl | VERIFIED FOR LESSON SLICE | 4 | |
+| FR-SRH-001–002 Browse upcoming, ordering | `EventsController.Index` | Catalog ordering tests; HTTP | IMPLEMENTED—UNVERIFIED | 2–3 | Browser observation pending |
+| FR-SRH-003–004 Details and information | `EventsController.Details`, `Details.cshtml` | Details 404 test; HTTP | PARTIAL | 2 | Current registration availability needs Lesson 7 |
+| FR-SRH-005–006 Search and Category filter | Optional `Where` conditions | Combined filter test; HTTP | IMPLEMENTED—UNVERIFIED | 3 | Browser check pending |
+| FR-SRH-007 No-results feedback | Empty-state branch in `Index.cshtml` | Zero-match test; HTTP | IMPLEMENTED—UNVERIFIED | 3 | |
+| FR-SRH-008 Cancelled event visibility | Details lookup | — | DEFERRED | 6 | Details currently shows Published only |
+| FR-SRH-009 Public pagination | Count, `Skip/Take`, navigation links | 14 controller + 3 HTTP cases; 54-event HTTP check | IMPLEMENTED—UNVERIFIED | 3 | Keyboard check pending |
+| FR-EVT-001–006 Create, draft, validate, list, edit | Organizer forms | — | PLANNED | 5 | |
+| FR-EVT-007–011 Publish, cancel, delete draft | Lifecycle actions | — | PLANNED | 6 | |
+| FR-REG-001–005 Register, confirm, duplicates, capacity, eligibility | Registration service | — | PLANNED | 7 | |
+| FR-REG-006–008 View, cancel, release capacity | Participant registrations | — | PLANNED | 7 | |
+| FR-REG-009–010 Organizer registration list and count | Organizer registration view | — | PLANNED | 8 | |
+| FR-ADM-001 Administrative access | Role-restricted admin actions | Role mechanism tested with a test-only endpoint | PARTIAL | 4, 8 | Real admin pages in Lesson 8 |
+| FR-ADM-002 Manage Organizer access | Admin user management | — | PLANNED | 8 | |
+| FR-ADM-003 Event oversight list (10/25/50) | `AdminController.Events` | — | PLANNED | 8 | Distinct from public `FR-SRH-009` |
+| FR-ADM-004 Cancel any eligible event | Admin cancel action | — | PLANNED | 8 | |
+| FR-ADM-005–007 Category create, edit, delete | Admin category pages | — | PLANNED | 8 | |
+
+## Business rules
+
+| Requirement | Implementation / Artifact | Verification / Evidence | Status | Lesson | Notes |
+| --- | --- | --- | --- | --- | --- |
+| BR-AUT-001, BR-AUT-003–004 Auth, admin-only, server enforcement | `[Authorize]`, role checks | Anonymous and role-probe tests | PARTIAL | 4 | Completes with Lessons 5–8 |
+| BR-AUT-002 Owner-scoped Organizer actions | Ownership checks | — | PLANNED | 5–6 | |
+| BR-EVT-001, 003, 004 Dates, capacity, category | Check constraints and foreign key | Migration inspection | IMPLEMENTED—UNVERIFIED | 2 | Invalid-write test is optional and not written |
+| BR-EVT-005 Public shows Published upcoming only | `Index` predicate | Catalog tests | IMPLEMENTED—UNVERIFIED | 2–3 | |
+| BR-EVT-002, 006–010 Publish and cancel rules, delete draft, capacity change | Lifecycle logic | — | PLANNED | 6 | |
+| BR-REG-001–006 Registration rules | Registration service | — | PLANNED | 7 | |
+| BR-CAT-001 Case-insensitive unique names | — | — | DEFERRED | 8 | |
+| BR-CAT-002 Protect referenced categories | `DeleteBehavior.Restrict` | Migration inspection | IMPLEMENTED—UNVERIFIED | 2 | |
+
+## Non-functional requirements and acceptance criteria
+
+| Requirement | Implementation / Artifact | Verification / Evidence | Status | Lesson | Notes |
+| --- | --- | --- | --- | --- | --- |
+| NFR-SEC-001 Server-side authorization | Endpoint attributes | Role probe test | PARTIAL | 4 | |
+| NFR-SEC-002 Managed password storage | ASP.NET Core Identity | Identity configuration | VERIFIED FOR LESSON SLICE | 4 | |
+| NFR-SEC-003 Antiforgery on state changes | `[ValidateAntiForgeryToken]`, form tag helpers | Tokenless POST returned 400 | VERIFIED FOR LESSON SLICE | 4 | Applies to new POST forms in later lessons |
+| NFR-SEC-004 No secrets in source | User secrets | Source scan | PARTIAL | 4, 10 | Production settings in Lesson 10 |
+| NFR-SEC-005 Safe error responses | Error handling | — | PARTIAL | 9 | |
+| NFR-PER-001–002 Performance and DB-side paging | Composed queries | Generated SQL reviewed | PARTIAL | 3 | No measured performance evidence |
+| NFR-USA / NFR-ACC / NFR-COM | Razor, `site.css` | — | PARTIAL | 1–10 | Browser keyboard and viewport checks pending |
+| NFR-REL-001–003 Persistence and capacity integrity | EF Core, registration locking | — | PLANNED | 7 | |
+| AC-001 Public browse acceptance | Catalog | Automated + HTTP | PARTIAL | 3 | |
+| AC-002 Account acceptance | Identity | Automated + HTTP | VERIFIED FOR LESSON SLICE | 4 | |
+| AC-003–007 Organizer, registration, admin acceptance | Later lessons | — | PLANNED | 5–8 | |
+| AC-008 Data persists | SQL Server | Restart check on LocalDB | PARTIAL | 2, 10 | Redeployment check in Lesson 10 |
+| AC-009 Controlled failure feedback | — | — | PARTIAL | 9 | |
+| AC-010 Automated critical tests | xUnit projects | 25 of 25 passing | PARTIAL | 2–9 | Registration eligibility and capacity tests arrive in Lesson 7 |
+| AC-011 Quality attributes | — | — | PARTIAL | 9 | |
+| AC-012 Deployed and demonstrated | Azure | — | PLANNED | 10 | |
+| AC-013 Setup documentation | `README.md` | — | PARTIAL | 1, 10 | |

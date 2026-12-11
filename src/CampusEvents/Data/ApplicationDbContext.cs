@@ -1,16 +1,15 @@
 using CampusEvents.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusEvents.Data;
 
-public class ApplicationDbContext : DbContext
+// now inherits from IdentityDbContext so the identity tables come along
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
 	public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
 	{
 	}
-
-	// each DbSet is a starting point for queries
-	public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
 
 	public DbSet<Category> Categories => Set<Category>();
 
@@ -18,40 +17,25 @@ public class ApplicationDbContext : DbContext
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
+		// has to run first, it configures the identity model
 		base.OnModelCreating(modelBuilder);
 
 		modelBuilder.Entity<ApplicationUser>(entity =>
 		{
-			entity.ToTable("AspNetUsers");
-
-			entity.HasKey(user => user.Id);
-
-			entity.Property(user => user.Id)
-				.HasMaxLength(450)
-				.ValueGeneratedNever();
-
-			entity.Property(user => user.DisplayName)
-				.IsRequired();
+			entity.Property(user => user.DisplayName).IsRequired();
 		});
 
 		modelBuilder.Entity<Category>(entity =>
 		{
-			entity.Property(category => category.Name)
-				.IsRequired();
+			entity.Property(category => category.Name).IsRequired();
 		});
 
 		modelBuilder.Entity<Event>(entity =>
 		{
-			entity.Property(eventItem => eventItem.Title)
-				.IsRequired();
+			entity.Property(eventItem => eventItem.Title).IsRequired();
+			entity.Property(eventItem => eventItem.Description).IsRequired();
+			entity.Property(eventItem => eventItem.Location).IsRequired();
 
-			entity.Property(eventItem => eventItem.Description)
-				.IsRequired();
-
-			entity.Property(eventItem => eventItem.Location)
-				.IsRequired();
-
-			// many events to one category, restrict so a delete never cascades
 			entity.HasOne(eventItem => eventItem.Category)
 				.WithMany(category => category.Events)
 				.HasForeignKey(eventItem => eventItem.CategoryId)
@@ -62,7 +46,6 @@ public class ApplicationDbContext : DbContext
 				.HasForeignKey(eventItem => eventItem.OrganizerId)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// the database itself enforces these two rules
 			entity.ToTable("Events", table =>
 			{
 				table.HasCheckConstraint("CK_Events_StartBeforeEnd", "[StartDateTime] < [EndDateTime]");
