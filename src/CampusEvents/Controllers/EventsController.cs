@@ -1,6 +1,7 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Security;
+using CampusEvents.Services;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -478,15 +479,19 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var eventItem = await _context.Events.FirstOrDefaultAsync(item => item.Id == id && item.OrganizerId == organizer.Id);
+		// lock the row first so an edit can not change the start between our read and our write
+		await using var transaction = await _context.Database.BeginTransactionAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
 
-		if (eventItem is null)
+		if (eventItem is null || eventItem.OrganizerId != organizer.Id)
 		{
+			await transaction.RollbackAsync();
 			return EventNotFound();
 		}
 
 		if (eventItem.Status != EventStatus.Draft)
 		{
+			await transaction.RollbackAsync();
 			TempData["ErrorMessage"] = "Only a Draft Event can be published.";
 			return RedirectToAction(nameof(Manage));
 		}
@@ -496,12 +501,14 @@ public class EventsController : Controller
 		// starting exactly now counts as already started
 		if (eventItem.StartDateTime <= now)
 		{
+			await transaction.RollbackAsync();
 			TempData["ErrorMessage"] = "A Draft Event can be published only before its start date and time.";
 			return RedirectToAction(nameof(Manage));
 		}
 
 		eventItem.Status = EventStatus.Published;
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 		TempData["StatusMessage"] = $"{eventItem.Title} was published.";
 		return RedirectToAction(nameof(Manage));
 	}
@@ -519,15 +526,19 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var eventItem = await _context.Events.FirstOrDefaultAsync(item => item.Id == id && item.OrganizerId == organizer.Id);
+		await using var transaction = await _context.Database.BeginTransactionAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
 
-		if (eventItem is null)
+		// an organizer can only cancel their own event, even with the administrator role
+		if (eventItem is null || eventItem.OrganizerId != organizer.Id)
 		{
+			await transaction.RollbackAsync();
 			return EventNotFound();
 		}
 
 		if (eventItem.Status != EventStatus.Published)
 		{
+			await transaction.RollbackAsync();
 			TempData["ErrorMessage"] = "Only a Published Event can be cancelled.";
 			return RedirectToAction(nameof(Manage));
 		}
@@ -536,12 +547,14 @@ public class EventsController : Controller
 
 		if (eventItem.StartDateTime <= now)
 		{
+			await transaction.RollbackAsync();
 			TempData["ErrorMessage"] = "A Published Event can be cancelled only before it starts.";
 			return RedirectToAction(nameof(Manage));
 		}
 
 		eventItem.Status = EventStatus.Cancelled;
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 		TempData["StatusMessage"] = $"{eventItem.Title} was cancelled.";
 		return RedirectToAction(nameof(Manage));
 	}
@@ -572,13 +585,10 @@ public class EventsController : Controller
 	}
 
 	// loads one owned event and locks its row until the transaction ends
-	private Task<Event?> LoadOwnedEventForUpdateAsync(int id, string organizerId)
+	private async Task<Event?> LoadOwnedEventForUpdateAsync(int id, string organizerId)
 	{
-		return _context.Events.FromSqlInterpolated($@"
-				SELECT *
-				FROM [Events] WITH (UPDLOCK, HOLDLOCK)
-				WHERE [Id] = {id}
-				  AND [OrganizerId] = {organizerId}").SingleOrDefaultAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
+		return eventItem?.OrganizerId == organizerId ? eventItem : null;
 	}
 
 	// step two, only a post can actually delete, and only owned drafts with nobody registered

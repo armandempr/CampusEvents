@@ -1,39 +1,80 @@
 # Campus Events Management System (CEMS)
 
-Course Project #1 — server-rendered ASP.NET Core MVC application.
+Course Project #1. CEMS is a server-rendered ASP.NET Core MVC/Razor application with Identity, EF Core, SQL Server, project-owned CSS and an xUnit test project.
+
+**Deployment URL:** pending, added in Lesson 10.
+
+## Repository layout
+
+- `CampusEvents.slnx`: solution file
+- `src/CampusEvents/`: MVC application
+- `tests/CampusEvents.Tests/`: relational and authenticated HTTP tests
+- `RTM.MD`: requirements traceability matrix
+- `docs/Project1-Traceability.md`: requirements and acceptance record, with per lesson evidence in `docs/lesson-0N-traceability.md`
+- `docs/Production-Readiness.md`: operational control register, privilege matrix, data inventory
+- `docs/Operations-SOP.md`: deployment procedure
+- `docs/Recovery-and-Incident-Response.md`: outage runbook and incident playbook
+- `.github/workflows/cems-ci.yml`: GitHub Actions CI (build, tests on SQL Server LocalDB, Release ZIP and SHA-256)
 
 ## Prerequisites
 
-- .NET 10.x SDK
+- .NET SDK 10.0.405, target framework `net10.0`
+- SQL Server Express LocalDB (`(localdb)\MSSQLLocalDB`) for Development and for the tests
+- `dotnet-ef` 10.0.13 as a local tool (`dotnet tool restore`, manifest `dotnet-tools.json`)
 
-## Run from the solution folder
+## Development configuration
+
+From the solution root, store the connection string and the Development seed accounts in user secrets (they are never committed):
 
 ```cmd
-dotnet build
-dotnet test
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<your LocalDB connection string>" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Email" "<email>" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Organizer:Password" "<password>" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Administrator:Email" "<email>" --project src/CampusEvents
+dotnet user-secrets set "SeedAccounts:Administrator:Password" "<password>" --project src/CampusEvents
+```
+
+The seed accounts and sample Events are only created when the environment is Development.
+
+## Database and application
+
+```cmd
+dotnet tool restore
+dotnet ef migrations list -p src/CampusEvents -s src/CampusEvents
+dotnet ef database update -p src/CampusEvents -s src/CampusEvents -- --environment Development
 dotnet run --project src/CampusEvents
 ```
 
-If you want to use HTTPS run:
+For HTTPS run `dotnet dev-certs https --trust` once, then `dotnet run --project src/CampusEvents --launch-profile https`.
+
+## Automated tests
 
 ```cmd
-dotnet dev-certs https --trust
+dotnet test
 ```
 
-once, from then on only this:
+The tests create a GUID-named database on LocalDB for each test and drop it afterwards. To use another approved test server set `CEMS_TEST_SQLSERVER` to a connection string for its `master` database. Never point it at a real application database.
 
-```cmd
-dotnet run --project src/CampusEvents --launch-profile https
-```
+## Roles, error handling and quality checks
 
-If dependency restore reports a vulnerability, inspect the package advisory. Update the affected direct dependency to a compatible patched version, then rebuild and retest.
+Any signed in user is a Participant. Organizer and Administrator are separate roles, and Administrators grant Organizer in the Administration area. Protected actions check the role and the owner on the server and every POST validates an anti-forgery token. Unexpected faults show a generic error page with HTTP 500 and a reference id. Login and Register POSTs are rate limited (HTTP 429 when exceeded). Request logging records only method, path, status and duration. Browser, accessibility, security and performance checks are recorded in the traceability files.
 
-```cmd
-dotnet package update --vulnerable --project src/CampusEvents
-```
+## Release and deployment
 
-Open the URL printed by the application and select Events.
+Publish with `dotnet publish src/CampusEvents/CampusEvents.csproj -c Release -o artifacts/CampusEvents-Release`. The CI workflow builds, tests and produces `cems-release.zip` with its SHA-256. See `docs/Operations-SOP.md`. Lesson 10 covers the approved host, the migration, deployment and live verification.
 
-## Current scope
+## Lesson history
 
-The application serves Home, Privacy, and Events pages through MVC, with shared navigation, project-owned CSS, and a controller-provided event title. It also includes an xUnit test project.
+Each lesson is one commit on its own branch (`lesson-01` to `lesson-09`):
+
+| Lesson | Commit message |
+| --- | --- |
+| 01 | Lesson 01: Implemented and Verified |
+| 02 | Lesson 02: Implemented and Verified |
+| 03 | Lesson 03: Implemented and Verified |
+| 04 | Lesson 04: Implemented and Verified |
+| 05 | Lesson 05: Implemented and Verified |
+| 06 | Lesson 06: Implemented and Verified |
+| 07 | Lesson 07: Implemented and Verified |
+| 08 | Lesson 08: Implemented and Verified |
+| 09 | Lesson 09: Implemented and Verified |

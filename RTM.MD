@@ -4,9 +4,9 @@ Consolidated record of how each SRS requirement is implemented and verified. Pla
 
 **Status values:** `PLANNED`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LESSON SLICE`, `PARTIAL`, `DEFERRED`, `FAILED`, `NOT EXECUTED`.
 
-**Evidence so far (through Lesson 08), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 90 of 90 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
+**Evidence so far (through Lesson 09), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 100 of 100 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
 
-Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`, `docs/lesson-05-traceability.md`, `docs/lesson-06-traceability.md`, `docs/lesson-07-traceability.md`, `docs/lesson-08-traceability.md`.
+Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`, `docs/lesson-05-traceability.md`, `docs/lesson-06-traceability.md`, `docs/lesson-07-traceability.md`, `docs/lesson-08-traceability.md`, `docs/lesson-09-traceability.md`, `docs/Project1-Traceability.md`, `docs/Production-Readiness.md`.
 
 ## Use cases
 
@@ -71,7 +71,7 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | NFR-SEC-002 Managed password storage | ASP.NET Core Identity | Identity configuration | VERIFIED FOR LESSON SLICE | 4 | |
 | NFR-SEC-003 Antiforgery on state changes | `[ValidateAntiForgeryToken]`, form tag helpers | Tokenless POST returned 400 | VERIFIED FOR LESSON SLICE | 4 | Applies to new POST forms in later lessons |
 | NFR-SEC-004 No secrets in source | User secrets | Source scan | PARTIAL | 4, 10 | Production settings in Lesson 10 |
-| NFR-SEC-005 Safe error responses | Error handling | — | PARTIAL | 9 | |
+| NFR-SEC-005 Safe error responses | `UseExceptionHandler`, `HomeController.Error`, `Error.cshtml` | Fault test (500, generic page); Production run of the published build | VERIFIED FOR LESSON SLICE | 9 | Deployed check in Lesson 10 |
 | NFR-PER-001–002 Performance and DB-side paging | Composed queries | Generated SQL reviewed | PARTIAL | 3 | No measured performance evidence |
 | NFR-USA / NFR-ACC / NFR-COM | Razor, `site.css` | — | PARTIAL | 1–10 | Browser keyboard and viewport checks pending |
 | NFR-REL-001–003 Persistence and capacity integrity | Transactions with `UPDLOCK, HOLDLOCK`, unique index | Race tests; two-session lock experiment | VERIFIED FOR LESSON SLICE | 7 | LocalDB only; no load test |
@@ -82,8 +82,8 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | AC-005 Server-enforced capacity, duplicates, status, ownership | Service, guards, category index | Automated + HTTP | VERIFIED FOR LESSON SLICE | 7–8 | |
 | AC-006–007 Organizer registration view, admin acceptance | Lesson 8 pages | Automated + HTTP | VERIFIED FOR LESSON SLICE | 8 | Browser check pending |
 | AC-008 Data persists | SQL Server | Restart check on LocalDB | PARTIAL | 2, 10 | Redeployment check in Lesson 10 |
-| AC-009 Controlled failure feedback | — | — | PARTIAL | 9 | |
-| AC-010 Automated critical tests | xUnit projects | 90 of 90 passing, including registration eligibility, capacity and an authorization-sensitive workflow | PARTIAL | 2–9 | Final acceptance after Lessons 9–10 |
+| AC-009 Controlled failure feedback | Expected refusals plus the generic 500 page | Existing refusal tests plus fault test | VERIFIED FOR LESSON SLICE | 9 | |
+| AC-010 Automated critical tests | xUnit projects | 100 of 100 passing, including registration eligibility, capacity and an authorization-sensitive workflow | PARTIAL | 2–9 | Final acceptance after Lessons 9–10 |
 | AC-011 Quality attributes | — | — | PARTIAL | 9 | |
-| AC-012 Deployed and demonstrated | Azure | — | PLANNED | 10 | |
+| AC-012 Deployed and demonstrated | Azure | CI run green with a Release ZIP and SHA-256 (Lesson 9). Not deployed | PARTIAL | 9–10 | |
 | AC-013 Setup documentation | `README.md` | — | PARTIAL | 1, 10 | |

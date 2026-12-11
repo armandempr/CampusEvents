@@ -97,17 +97,40 @@ public class RegistrationsController : Controller
 			return Challenge();
 		}
 
-		// registration id and user id together, so someone else's id finds nothing
-		var registration = await _context.Registrations.Include(registration => registration.Event)
-				.FirstOrDefaultAsync(registration => registration.Id == id && registration.UserId == currentUser.Id);
+		// this first read only finds the event id, it does not authorize anything
+		var target = await _context.Registrations.AsNoTracking()
+			.Where(item => item.Id == id && item.UserId == currentUser.Id)
+			.Select(item => new { item.EventId })
+			.SingleOrDefaultAsync();
 
-		if (registration is null)
+		if (target is null)
 		{
 			return NotFound();
 		}
 
-		if (registration.Event.StartDateTime <= _timeProvider.GetLocalNow().DateTime)
+		// lock the event, then check the registration and the start time again
+		await using var transaction = await _context.Database.BeginTransactionAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, target.EventId);
+
+		if (eventItem is null)
 		{
+			await transaction.RollbackAsync();
+			return NotFound();
+		}
+
+		// registration id and user id together, so someone else's id finds nothing
+		var registration = await _context.Registrations.SingleOrDefaultAsync(item =>
+			item.Id == id && item.UserId == currentUser.Id && item.EventId == eventItem.Id);
+
+		if (registration is null)
+		{
+			await transaction.RollbackAsync();
+			return NotFound();
+		}
+
+		if (eventItem.StartDateTime <= _timeProvider.GetLocalNow().DateTime)
+		{
+			await transaction.RollbackAsync();
 			TempData["ErrorMessage"] = "A Registration can be cancelled only before the Event begins.";
 
 			return RedirectToAction(nameof(Mine));
@@ -116,6 +139,7 @@ public class RegistrationsController : Controller
 		_context.Registrations.Remove(registration);
 
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 
 		TempData["StatusMessage"] = "Your Registration was cancelled and the place is available again.";
 

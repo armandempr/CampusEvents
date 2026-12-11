@@ -39,6 +39,9 @@ public class OrganizerEventHttpTests
 			builder.UseEnvironment("Testing");
 			builder.UseSetting("ConnectionStrings:DefaultConnection", database.ConnectionString);
 
+			// the account form limit is only 5 a minute, widen it so unrelated tests are not throttled
+			builder.UseSetting("RateLimiting:AccountPost:PermitLimit", "1000");
+
 			// Resolve the application content root for the integration-test host.
 			string solutionRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 			builder.UseContentRoot(Path.Combine(solutionRoot, "src", "CampusEvents"));
