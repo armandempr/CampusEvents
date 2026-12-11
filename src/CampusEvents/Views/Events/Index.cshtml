@@ -6,6 +6,12 @@
 
 <h1>Upcoming Campus Events</h1>
 
+@* shows why a register request was refused, for example a draft or started event *@
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+	<p class="error-message" role="alert">@errorMessage</p>
+}
+
 @* get form, the names here have to match the action parameters *@
 <form asp-controller="Events"
 		asp-action="Index"

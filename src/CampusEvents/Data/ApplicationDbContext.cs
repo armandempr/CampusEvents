@@ -15,6 +15,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
 	public DbSet<Event> Events => Set<Event>();
 
+	public DbSet<Registration> Registrations => Set<Registration>();
+
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		// has to run first, it configures the identity model
@@ -52,6 +54,21 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
 				table.HasCheckConstraint("CK_Events_CapacityPositive", "[Capacity] > 0");
 			});
+		});
+
+		modelBuilder.Entity<Registration>(entity =>
+		{
+			entity.HasOne(registration => registration.User).WithMany(user => user.Registrations)
+				.HasForeignKey(registration => registration.UserId).OnDelete(DeleteBehavior.Restrict);
+
+			entity.HasOne(registration => registration.Event).WithMany(eventItem => eventItem.Registrations)
+				.HasForeignKey(registration => registration.EventId).OnDelete(DeleteBehavior.Restrict);
+
+			// speeds up counting registrations for one event
+			entity.HasIndex(registration => registration.EventId);
+
+			// the database itself refuses a second row for the same user and event
+			entity.HasIndex(registration => new { registration.UserId, registration.EventId }).IsUnique();
 		});
 	}
 }

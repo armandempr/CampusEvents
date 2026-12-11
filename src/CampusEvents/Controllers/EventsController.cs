@@ -146,17 +146,42 @@ public class EventsController : Controller
 		// cancelled events stay reachable by direct link, drafts do not
 		var eventItem = await _context.Events
 			.AsNoTracking()
-			.Include(item => item.Category)
-			.Include(item => item.Organizer)
-			.SingleOrDefaultAsync(item => item.Id == id &&
-				(item.Status == EventStatus.Published || item.Status == EventStatus.Cancelled));
+			.Include(eventItem => eventItem.Category)
+			.Include(eventItem => eventItem.Organizer)
+			.FirstOrDefaultAsync(eventItem => eventItem.Id == id &&
+				(eventItem.Status == EventStatus.Published || eventItem.Status == EventStatus.Cancelled));
 
 		if (eventItem is null)
 		{
 			return EventNotFound();
 		}
 
-		return View(eventItem);
+		// the count is worked out from the registration rows each time, nothing is stored
+		var currentRegistrationCount = await _context.Registrations.CountAsync(registration =>
+					registration.EventId == eventItem.Id);
+
+		var isCurrentUserRegistered = false;
+
+		if (User.Identity?.IsAuthenticated == true)
+		{
+			var currentUser = await _userManager.GetUserAsync(User);
+
+			if (currentUser is not null)
+			{
+				isCurrentUserRegistered = await _context.Registrations.AnyAsync(registration =>
+							registration.EventId == eventItem.Id && registration.UserId == currentUser.Id);
+			}
+		}
+
+		var model = new EventDetailsViewModel
+		{
+			EventItem = eventItem,
+			CurrentRegistrationCount = currentRegistrationCount,
+			RemainingCapacity = Math.Max(0, eventItem.Capacity - currentRegistrationCount),
+			IsCurrentUserRegistered = isCurrentUserRegistered
+		};
+
+		return View(model);
 	}
 
 	// only the organizer role, and only their own events come back
@@ -330,35 +355,50 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		// look the event up again on the post, the form can not be trusted
-		var eventItem = await _context.Events.FirstOrDefaultAsync(item => item.Id == id && item.OrganizerId == organizer.Id);
+		await using var transaction = await _context.Database.BeginTransactionAsync();
+
+		// same event row lock that registering uses, so the two can not cross each other
+		var eventItem = await LoadOwnedEventForUpdateAsync(id, organizer.Id);
 
 		if (eventItem is null)
 		{
+			await transaction.RollbackAsync();
 			return EventNotFound();
 		}
 
 		if (eventItem.Status == EventStatus.Cancelled)
 		{
-			TempData["ErrorMessage"] = "A Cancelled Event can no longer be edited.";
-			return RedirectToAction(nameof(Manage));
-		}
+			await transaction.RollbackAsync();
 
-		if (eventItem.Status != EventStatus.Draft && eventItem.Status != EventStatus.Published)
-		{
-			return EventNotFound();
+			TempData["ErrorMessage"] = "A Cancelled Event can no longer be edited.";
+
+			return RedirectToAction(nameof(Manage));
 		}
 
 		await ValidateCategoryAsync(model);
 
+		// capacity can not drop below the people already registered
+		if (eventItem.Status == EventStatus.Published && model.Capacity is int proposedCapacity)
+		{
+			var currentRegistrationCount = await _context.Registrations.CountAsync(registration =>
+						registration.EventId == eventItem.Id);
+
+			if (proposedCapacity < currentRegistrationCount)
+			{
+				ModelState.AddModelError(nameof(EventInputModel.Capacity),
+					$"Capacity cannot be lower than the current registration count ({currentRegistrationCount}).");
+			}
+		}
+
 		if (!ModelState.IsValid)
 		{
+			await transaction.RollbackAsync();
+
 			await PopulateCategoryOptionsAsync(model);
+
 			return View(model);
 		}
 
-		// Apply validated editable fields to the persisted Event.
-		// owner status and created time stay as they are
 		eventItem.Title = model.Title.Trim();
 		eventItem.Description = model.Description.Trim();
 		eventItem.CategoryId = model.CategoryId!.Value;
@@ -368,7 +408,10 @@ public class EventsController : Controller
 		eventItem.Capacity = model.Capacity!.Value;
 
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
+
 		TempData["StatusMessage"] = $"{eventItem.Title} was updated.";
+
 		return RedirectToAction(nameof(Manage));
 	}
 
@@ -478,7 +521,17 @@ public class EventsController : Controller
 		return View(eventItem);
 	}
 
-	// step two, only a post can actually delete, and only owned drafts
+	// loads one owned event and locks its row until the transaction ends
+	private Task<Event?> LoadOwnedEventForUpdateAsync(int id, string organizerId)
+	{
+		return _context.Events.FromSqlInterpolated($@"
+				SELECT *
+				FROM [Events] WITH (UPDLOCK, HOLDLOCK)
+				WHERE [Id] = {id}
+				  AND [OrganizerId] = {organizerId}").SingleOrDefaultAsync();
+	}
+
+	// step two, only a post can actually delete, and only owned drafts with nobody registered
 	[HttpPost]
 	[Authorize(Roles = RoleNames.Organizer)]
 	[ValidateAntiForgeryToken]
@@ -491,22 +544,44 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var eventItem = await _context.Events.FirstOrDefaultAsync(item => item.Id == id && item.OrganizerId == organizer.Id);
+		await using var transaction = await _context.Database.BeginTransactionAsync();
+
+		var eventItem = await LoadOwnedEventForUpdateAsync(id, organizer.Id);
 
 		if (eventItem is null)
 		{
+			await transaction.RollbackAsync();
 			return EventNotFound();
 		}
 
 		if (eventItem.Status != EventStatus.Draft)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] = "Only a Draft Event can be permanently deleted.";
+
+			return RedirectToAction(nameof(Manage));
+		}
+
+		var hasCurrentRegistrations = await _context.Registrations.AnyAsync(registration =>
+					registration.EventId == eventItem.Id);
+
+		if (hasCurrentRegistrations)
+		{
+			await transaction.RollbackAsync();
+
+			TempData["ErrorMessage"] = "This Draft Event cannot be deleted while current Registrations exist.";
+
 			return RedirectToAction(nameof(Manage));
 		}
 
 		_context.Events.Remove(eventItem);
+
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
+
 		TempData["StatusMessage"] = $"{eventItem.Title} was permanently deleted.";
+
 		return RedirectToAction(nameof(Manage));
 	}
 
