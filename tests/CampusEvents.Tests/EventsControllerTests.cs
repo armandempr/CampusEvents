@@ -42,7 +42,8 @@ public class EventsControllerTests
 		var httpContext = new DefaultHttpContext();
 		httpContext.Request.QueryString = new QueryString(queryString);
 
-		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock)
+		// these direct tests only hit the public actions, so the user manager can be null
+		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock, null!)
 		{
 			ControllerContext = new ControllerContext
 			{

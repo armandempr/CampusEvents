@@ -1,8 +1,12 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
+using CampusEvents.Security;
 using CampusEvents.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Linq;
@@ -14,6 +18,7 @@ public class EventsController : Controller
 	private readonly ILogger<EventsController> _logger;
 	private readonly ApplicationDbContext _context;
 	private readonly TimeProvider _timeProvider;
+	private readonly UserManager<ApplicationUser> _userManager;
 	private const int DefaultPageSize = 10;
 
 	// only these sizes are accepted
@@ -22,13 +27,19 @@ public class EventsController : Controller
 		10, 25, 50
 	};
 
-	public EventsController(ILogger<EventsController> logger, ApplicationDbContext context, TimeProvider timeProvider)
+	public EventsController(
+		ILogger<EventsController> logger,
+		ApplicationDbContext context,
+		TimeProvider timeProvider,
+		UserManager<ApplicationUser> userManager)
 	{
 		_logger = logger;
 		_context = context;
 		_timeProvider = timeProvider;
+		_userManager = userManager;
 	}
 
+	// the public catalog has no [Authorize], anonymous visitors need it
 	public async Task<IActionResult> Index(string? search, int? categoryId, int? page, int? pageSize)
 	{
 		_logger.LogInformation("Loading Published upcoming CEMS events with public filters and paging.");
@@ -143,6 +154,196 @@ public class EventsController : Controller
 		}
 
 		return View(eventItem);
+	}
+
+	// only the organizer role, and only their own events come back
+	[HttpGet]
+	[Authorize(Roles = RoleNames.Organizer)]
+	public async Task<IActionResult> Manage()
+	{
+		var organizer = await _userManager.GetUserAsync(User);
+
+		if (organizer is null)
+		{
+			return Challenge();
+		}
+
+		var events = await _context.Events
+			.AsNoTracking()
+			.Include(eventItem => eventItem.Category)
+			.Where(eventItem => eventItem.OrganizerId == organizer.Id)
+			.OrderBy(eventItem => eventItem.StartDateTime)
+			.ThenBy(eventItem => eventItem.Id)
+			.ToListAsync();
+
+		return View(events);
+	}
+
+	// fills the category dropdown, create and edit both need it
+	private async Task PopulateCategoryOptionsAsync(EventInputModel model)
+	{
+		var categories = await _context.Categories
+			.AsNoTracking()
+			.OrderBy(category => category.Name)
+			.ToListAsync();
+
+		model.CategoryOptions = categories
+			.Select(category => new SelectListItem(category.Name, category.Id.ToString()))
+			.ToList();
+	}
+
+	// the dropdown can be edited in the browser so the id is checked against the database
+	private async Task ValidateCategoryAsync(EventInputModel model)
+	{
+		if (!model.CategoryId.HasValue || model.CategoryId.Value <= 0)
+		{
+			return;
+		}
+
+		var categoryExists = await _context.Categories
+			.AnyAsync(category => category.Id == model.CategoryId.Value);
+
+		if (!categoryExists)
+		{
+			ModelState.AddModelError(nameof(model.CategoryId), "Select an existing Category.");
+		}
+	}
+
+	[HttpGet]
+	[Authorize(Roles = RoleNames.Organizer)]
+	public async Task<IActionResult> Create()
+	{
+		var model = new EventInputModel();
+
+		await PopulateCategoryOptionsAsync(model);
+
+		return View(model);
+	}
+
+	[HttpPost]
+	[Authorize(Roles = RoleNames.Organizer)]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> Create(EventInputModel model)
+	{
+		await ValidateCategoryAsync(model);
+
+		// nothing is saved unless every check passes
+		if (!ModelState.IsValid)
+		{
+			await PopulateCategoryOptionsAsync(model);
+			return View(model);
+		}
+
+		var organizer = await _userManager.GetUserAsync(User);
+
+		if (organizer is null)
+		{
+			return Challenge();
+		}
+
+		// One captured local wall-clock value for this successful Create operation.
+		var now = _timeProvider.GetLocalNow().DateTime;
+
+		var eventItem = new Event
+		{
+			Title = model.Title.Trim(),
+			Description = model.Description.Trim(),
+			CategoryId = model.CategoryId!.Value,
+			Location = model.Location.Trim(),
+			StartDateTime = model.StartDateTime!.Value,
+			EndDateTime = model.EndDateTime!.Value,
+			Capacity = model.Capacity!.Value,
+
+			// the server sets these, the browser never gets a say
+			OrganizerId = organizer.Id,
+			Status = EventStatus.Draft,
+			CreatedAt = now
+		};
+
+		_context.Events.Add(eventItem);
+		await _context.SaveChangesAsync();
+
+		// redirect after post so a refresh does not submit twice
+		return RedirectToAction(nameof(Manage));
+	}
+
+	[HttpGet]
+	[Authorize(Roles = RoleNames.Organizer)]
+	public async Task<IActionResult> Edit(int id)
+	{
+		var organizer = await _userManager.GetUserAsync(User);
+
+		if (organizer is null)
+		{
+			return Challenge();
+		}
+
+		// id, owner and draft status all have to match or it looks like it does not exist
+		var eventItem = await _context.Events.AsNoTracking().FirstOrDefaultAsync(eventItem =>
+			eventItem.Id == id && eventItem.OrganizerId == organizer.Id && eventItem.Status == EventStatus.Draft);
+
+		if (eventItem is null)
+		{
+			return EventNotFound();
+		}
+
+		var model = new EventInputModel
+		{
+			Title = eventItem.Title,
+			Description = eventItem.Description,
+			CategoryId = eventItem.CategoryId,
+			Location = eventItem.Location,
+			StartDateTime = eventItem.StartDateTime,
+			EndDateTime = eventItem.EndDateTime,
+			Capacity = eventItem.Capacity
+		};
+
+		await PopulateCategoryOptionsAsync(model);
+
+		return View(model);
+	}
+
+	[HttpPost]
+	[Authorize(Roles = RoleNames.Organizer)]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> Edit(int id, EventInputModel model)
+	{
+		var organizer = await _userManager.GetUserAsync(User);
+
+		if (organizer is null)
+		{
+			return Challenge();
+		}
+
+		// look the event up again on the post, the form can not be trusted
+		var eventItem = await _context.Events.FirstOrDefaultAsync(eventItem =>
+			eventItem.Id == id && eventItem.OrganizerId == organizer.Id && eventItem.Status == EventStatus.Draft);
+
+		if (eventItem is null)
+		{
+			return EventNotFound();
+		}
+
+		await ValidateCategoryAsync(model);
+
+		if (!ModelState.IsValid)
+		{
+			await PopulateCategoryOptionsAsync(model);
+			return View(model);
+		}
+
+		// only the approved fields get copied, owner status and created time stay as they are
+		eventItem.Title = model.Title.Trim();
+		eventItem.Description = model.Description.Trim();
+		eventItem.CategoryId = model.CategoryId!.Value;
+		eventItem.Location = model.Location.Trim();
+		eventItem.StartDateTime = model.StartDateTime!.Value;
+		eventItem.EndDateTime = model.EndDateTime!.Value;
+		eventItem.Capacity = model.Capacity!.Value;
+
+		await _context.SaveChangesAsync();
+
+		return RedirectToAction(nameof(Manage));
 	}
 
 	private ViewResult EventNotFound()

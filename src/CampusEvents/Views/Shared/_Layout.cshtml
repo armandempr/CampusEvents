@@ -41,6 +41,18 @@
 								asp-controller="Participant"
 								asp-action="Index">Participant Area</a>
 						</li>
+
+						@* just a shortcut, the server checks the role anyway *@
+						@if (User.IsInRole(RoleNames.Organizer))
+						{
+							<li>
+								<a class="site-nav-link"
+									asp-controller="Events"
+									asp-action="Manage">
+									Organizer Events
+								</a>
+							</li>
+						}
 					}
 					else
 					{

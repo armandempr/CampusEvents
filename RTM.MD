@@ -4,9 +4,9 @@ Consolidated record of how each SRS requirement is implemented and verified. Pla
 
 **Status values:** `PLANNED`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LESSON SLICE`, `PARTIAL`, `DEFERRED`, `FAILED`, `NOT EXECUTED`.
 
-**Evidence so far (through Lesson 04), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 25 of 25 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
+**Evidence so far (through Lesson 05), 2026-12-11:** Windows 11, .NET SDK 10.0.405, SQL Server LocalDB. `dotnet build` 0 warnings; `dotnet test` 36 of 36 passed. Browser checks (keyboard, narrow viewport, Network panel) have not been executed, so rows that depend on them stay below `VERIFIED`.
 
-Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`.
+Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-traceability.md`, `docs/lesson-04-traceability.md`, `docs/lesson-05-traceability.md`.
 
 ## Use cases
 
@@ -16,7 +16,7 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | UC-002 Account and authenticate | `AccountController`, Identity, `Views/Account/*` | 8 HTTP tests; curl scenarios | VERIFIED FOR LESSON SLICE | 4 | Browser UI check pending |
 | UC-003 Register for an event | Registration workflow | — | PLANNED | 7 | |
 | UC-004 Review and cancel own registrations | Participant registration list | — | PLANNED | 7 | |
-| UC-005 Create and manage owned event | Organizer event pages | — | PLANNED | 5–6 | |
+| UC-005 Create and manage owned event | `EventsController.Manage/Create/Edit`, `Views/Events/*` | 11 HTTP/persistence tests; curl scenarios | PARTIAL | 5–6 | Create and owned-Draft Edit done; publish, cancel and draft delete in Lesson 6 |
 | UC-006 Review registrations for owned event | Organizer registration view | — | PLANNED | 8 | |
 | UC-007 Manage categories and organizer access | Administrator pages | — | PLANNED | 8 | |
 | UC-008 Administrative event oversight | `AdminController.Events` (paged) | — | PLANNED | 8 | CR-005 |
@@ -36,7 +36,7 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | FR-SRH-007 No-results feedback | Empty-state branch in `Index.cshtml` | Zero-match test; HTTP | IMPLEMENTED—UNVERIFIED | 3 | |
 | FR-SRH-008 Cancelled event visibility | Details lookup | — | DEFERRED | 6 | Details currently shows Published only |
 | FR-SRH-009 Public pagination | Count, `Skip/Take`, navigation links | 14 controller + 3 HTTP cases; 54-event HTTP check | IMPLEMENTED—UNVERIFIED | 3 | Keyboard check pending |
-| FR-EVT-001–006 Create, draft, validate, list, edit | Organizer forms | — | PLANNED | 5 | |
+| FR-EVT-001–006 Create, draft, validate, list, edit | `EventInputModel`, Create/Edit/Manage actions | R1–R5 tests; curl scenarios, owner and Draft status server-assigned | VERIFIED FOR LESSON SLICE | 5 | Browser form checks pending |
 | FR-EVT-007–011 Publish, cancel, delete draft | Lifecycle actions | — | PLANNED | 6 | |
 | FR-REG-001–005 Register, confirm, duplicates, capacity, eligibility | Registration service | — | PLANNED | 7 | |
 | FR-REG-006–008 View, cancel, release capacity | Participant registrations | — | PLANNED | 7 | |
@@ -52,8 +52,8 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | Requirement | Implementation / Artifact | Verification / Evidence | Status | Lesson | Notes |
 | --- | --- | --- | --- | --- | --- |
 | BR-AUT-001, BR-AUT-003–004 Auth, admin-only, server enforcement | `[Authorize]`, role checks | Anonymous and role-probe tests | PARTIAL | 4 | Completes with Lessons 5–8 |
-| BR-AUT-002 Owner-scoped Organizer actions | Ownership checks | — | PLANNED | 5–6 | |
-| BR-EVT-001, 003, 004 Dates, capacity, category | Check constraints and foreign key | Migration inspection | IMPLEMENTED—UNVERIFIED | 2 | Invalid-write test is optional and not written |
+| BR-AUT-002 Owner-scoped Organizer actions | Owner predicate on Manage/Edit | Foreign, Published and Cancelled Edit returned 404 and left rows unchanged | PARTIAL | 5–6 | Publish, cancel and delete ownership checks in Lesson 6 |
+| BR-EVT-001, 003, 004 Dates, capacity, category | `EventInputModel`, Category lookup, check constraints and foreign key | Invalid Create tests (time, capacity, category) | VERIFIED FOR LESSON SLICE | 2, 5 | Form-level rejection tested; database constraints still not directly written to |
 | BR-EVT-005 Public shows Published upcoming only | `Index` predicate | Catalog tests | IMPLEMENTED—UNVERIFIED | 2–3 | |
 | BR-EVT-002, 006–010 Publish and cancel rules, delete draft, capacity change | Lifecycle logic | — | PLANNED | 6 | |
 | BR-REG-001–006 Registration rules | Registration service | — | PLANNED | 7 | |
@@ -74,10 +74,11 @@ Detailed evidence: `docs/traceability.md` (Lessons 01–02), `docs/lesson-03-tra
 | NFR-REL-001–003 Persistence and capacity integrity | EF Core, registration locking | — | PLANNED | 7 | |
 | AC-001 Public browse acceptance | Catalog | Automated + HTTP | PARTIAL | 3 | |
 | AC-002 Account acceptance | Identity | Automated + HTTP | VERIFIED FOR LESSON SLICE | 4 | |
-| AC-003–007 Organizer, registration, admin acceptance | Later lessons | — | PLANNED | 5–8 | |
+| AC-003 Organizer workflow acceptance | Create, Edit, Manage | Automated + HTTP | PARTIAL | 5–6 | Publish, cancel and delete remain |
+| AC-004–007 Registration, ownership, admin acceptance | Later lessons | — | PLANNED | 7–8 | |
 | AC-008 Data persists | SQL Server | Restart check on LocalDB | PARTIAL | 2, 10 | Redeployment check in Lesson 10 |
 | AC-009 Controlled failure feedback | — | — | PARTIAL | 9 | |
-| AC-010 Automated critical tests | xUnit projects | 25 of 25 passing | PARTIAL | 2–9 | Registration eligibility and capacity tests arrive in Lesson 7 |
+| AC-010 Automated critical tests | xUnit projects | 36 of 36 passing | PARTIAL | 2–9 | Registration eligibility and capacity tests arrive in Lesson 7 |
 | AC-011 Quality attributes | — | — | PARTIAL | 9 | |
 | AC-012 Deployed and demonstrated | Azure | — | PLANNED | 10 | |
 | AC-013 Setup documentation | `README.md` | — | PARTIAL | 1, 10 | |
