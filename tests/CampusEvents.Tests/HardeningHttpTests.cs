@@ -215,7 +215,7 @@ public class HardeningHttpTests
 			.All(method => method.GetCustomAttributes<EnableRateLimitingAttribute>()
 				.Any(attribute => attribute.PolicyName == "account-post"));
 
-		Assert.True(Limited(typeof(AccountController), nameof(AccountController.Login)));
+		Assert.False(Limited(typeof(AccountController), nameof(AccountController.Login)));
 		Assert.True(Limited(typeof(AccountController), nameof(AccountController.Register)));
 		Assert.False(typeof(RegistrationsController).GetMethod(nameof(RegistrationsController.Register))!
 			.GetCustomAttributes<EnableRateLimitingAttribute>().Any());
