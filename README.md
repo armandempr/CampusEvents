@@ -2,7 +2,7 @@
 
 Course Project #1. CEMS is a server-rendered ASP.NET Core MVC/Razor application with Identity, EF Core, SQL Server, project-owned CSS and an xUnit test project.
 
-**Deployment URL:** pending, added in Lesson 10.
+**Deployment URL:** https://cems-armando.runasp.net (MonsterASP.NET free plan, used instead of Azure with the professor's approval)
 
 ## Repository layout
 
@@ -15,6 +15,7 @@ Course Project #1. CEMS is a server-rendered ASP.NET Core MVC/Razor application 
 - `docs/Operations-SOP.md`: deployment procedure
 - `docs/Recovery-and-Incident-Response.md`: outage runbook and incident playbook
 - `.github/workflows/cems-ci.yml`: GitHub Actions CI (build, tests on SQL Server LocalDB, Release ZIP and SHA-256)
+- `.github/workflows/cems-deploy-monsterasp.yml`: CD, runs CI, checks the ZIP digest, deploys with Web Deploy and checks the live site
 
 ## Prerequisites
 
@@ -61,11 +62,11 @@ Any signed in user is a Participant. Organizer and Administrator are separate ro
 
 ## Release and deployment
 
-Publish with `dotnet publish src/CampusEvents/CampusEvents.csproj -c Release -o artifacts/CampusEvents-Release`. The CI workflow builds, tests and produces `cems-release.zip` with its SHA-256. See `docs/Operations-SOP.md`. Lesson 10 covers the approved host, the migration, deployment and live verification.
+Publish with `dotnet publish src/CampusEvents/CampusEvents.csproj -c Release -o artifacts/CampusEvents-Release`. The CI workflow builds, tests and produces `cems-release.zip` with its SHA-256. Merging to `main` runs the deploy workflow, which publishes that ZIP to MonsterASP.NET. Migrations are applied separately from a developer machine, never by the pipeline. See `docs/Operations-SOP.md`.
 
 ## Lesson history
 
-Each lesson is one commit on its own branch (`lesson-01` to `lesson-09`):
+Each lesson is one commit on its own branch (`lesson-01` to `lesson-10`):
 
 | Lesson | Commit message |
 | --- | --- |
@@ -78,3 +79,4 @@ Each lesson is one commit on its own branch (`lesson-01` to `lesson-09`):
 | 07 | Lesson 07: Implemented and Verified |
 | 08 | Lesson 08: Implemented and Verified |
 | 09 | Lesson 09: Implemented and Verified |
+| 10 | Lesson 10: MonsterASP.NET deployment workflow and docs |

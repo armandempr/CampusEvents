@@ -75,3 +75,5 @@ Local controls are verified where noted. The host-dependent controls (SQL princi
 - Transport: the internal database link uses `Encrypt=False` and the public link `TrustServerCertificate=True`, as given by the host. Browser HTTPS is requested through MonsterASP support on the free plan and checked on the real URL.
 - OPS-TIME: still BLOCKED—POLICY UNDECIDED. The host's time zone is not controlled by the app.
 - OPS-RECOVERY: free plan has no backups. Only the LocalDB rehearsal exists.
+- Sessions: observed 2026-12-12 that a redeploy signs users out. Data Protection keys are not persisted on this host. Known limitation, not fixed.
+- HTTPS: enabled by host support and verified on the live URL. HTTP redirects to HTTPS.

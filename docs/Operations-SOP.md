@@ -73,4 +73,4 @@ WHERE u.NormalizedEmail = UPPER('<admin-email>') AND r.NormalizedName = 'ADMINIS
 
 ### Verification record
 
-Filled in after the deployment: URL, deployed commit, workflow run, smoke test, persistence after redeploy. See `docs/Project1-Traceability.md`.
+Deployed 2026-12-12 to https://cems-armando.runasp.net, commit `b1afe1370fa25e9dc5c7517b8a8598430dd640e4`, run https://github.com/armandempr/CampusEvents/actions/runs/48997543988 (100 of 100 tests, ZIP SHA-256 `C355D16948F8B6481FED3ED6E9745F2F807DF70746239B327D7CE77FCEC9B3C9`, live check passed). A registration survived the redeploy. See `docs/lesson-10-traceability.md`.
