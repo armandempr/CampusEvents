@@ -66,3 +66,12 @@ Security events written by the app (UTC time comes from the log provider): `Orga
 ## Readiness decision (Lesson 9)
 
 Local controls are verified where noted. The host-dependent controls (SQL principals, secrets, key ring, proxy and TLS, log sink, retention, RPO and RTO, time zone) stay pending or blocked and must be resolved or accepted before the Lesson 10 deployment.
+
+## Lesson 10 host decisions (MonsterASP.NET, 2026-12-12)
+
+- Host: MonsterASP.NET free plan, approved by the professor in place of Azure. One website, one MSSQL database, EU data centre, no backups on the free plan, shared servers for testing and learning.
+- OPS-PRIV: DEVIATION. The free plan gives one database login that owns the database. The app runs with it, so runtime and migration authority are not separated. Accepted limit, not VERIFIED.
+- OPS-SECRETS: the runtime connection string is a GitHub secret written into the deployed files at deploy time (the panel has no environment variable setting). Web Deploy credentials are GitHub secrets. Both are readable by repository admins. Only runs on `main` use them. No Azure credentials exist.
+- Transport: the internal database link uses `Encrypt=False` and the public link `TrustServerCertificate=True`, as given by the host. Browser HTTPS is requested through MonsterASP support on the free plan and checked on the real URL.
+- OPS-TIME: still BLOCKED—POLICY UNDECIDED. The host's time zone is not controlled by the app.
+- OPS-RECOVERY: free plan has no backups. Only the LocalDB rehearsal exists.

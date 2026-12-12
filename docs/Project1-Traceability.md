@@ -54,12 +54,15 @@ Date: 2026-12-11 | Environment / dataset: Windows 11, .NET SDK 10.0.405, SQL Ser
 - Source commit tested: `4bb330431bb91a47de68b61c47a7e1ce5445d454` (Lesson 09 commit). GitHub built the pull request merge commit `18275bc03b426c19e062160649296b771383c3ee`.
 - Tests on the runner (real SQL Server LocalDB): Passed 100, Failed 0, Skipped 0, Total 100.
 - Release ZIP SHA-256 from the run: `96F523D09BDADF99E867A294FCEBB98D160B6806876E18BD56228D3C09272D13`. Artifacts uploaded: `cems-release-18275bc03b426c19e062160649296b771383c3ee` and `cems-test-results-48900739375`.
-- The failing test gate demonstration (a broken assertion stopping the release) has not been run yet.
+### CI failure gate demonstration (observed 2026-12-12)
+
+- Throwaway branch `ci-gate-demo`, pull request "Temporary CI failure test", run https://github.com/armandempr/CampusEvents/actions/runs/48902844829, result failure. One assertion in `RateLimitPolicy_IsOnAccountPostsOnly` was flipped to `Assert.False`.
+- Runner result: Failed 1, Passed 99, Total 100. The test step failed, test results still uploaded, and Publish, Package and Upload Release steps were skipped. No release artifact was produced.
+- The pull request was closed without merging and the branch deleted.
 
 ### Not done or not possible here
 
 - Reverse order lock tests (command first, then Edit) and Edit blocked behind each command were not written. The Register/Edit pair keeps its Lesson 7 ordered tests.
 - Application time zone and daylight saving policy: BLOCKED—POLICY UNDECIDED.
 - Browser, keyboard, two browser, viewport and timing checks: NOT EXECUTED.
-- CI failure gate demonstration (broken test stops the Release): not executed.
 - Host controls (SQL principals, secrets, key ring, proxy, TLS, log sink, retention, RPO and RTO): pending Lesson 10.
