@@ -66,3 +66,7 @@ Date: 2026-12-11 | Environment / dataset: Windows 11, .NET SDK 10.0.405, SQL Ser
 - Application time zone and daylight saving policy: BLOCKED—POLICY UNDECIDED.
 - Browser, keyboard, two browser, viewport and timing checks: NOT EXECUTED.
 - Host controls (SQL principals, secrets, key ring, proxy, TLS, log sink, retention, RPO and RTO): pending Lesson 10.
+
+## Lesson 10 deployment record (2026-12-12)
+
+Live URL https://cems-armando.runasp.net (MonsterASP.NET, approved alternative to Azure). Run https://github.com/armandempr/CampusEvents/actions/runs/48997543988, commit `b1afe1370fa25e9dc5c7517b8a8598430dd640e4`, 100 of 100 tests, ZIP SHA-256 `C355D16948F8B6481FED3ED6E9745F2F807DF70746239B327D7CE77FCEC9B3C9`. Observed scenarios and limitations are in `docs/lesson-10-traceability.md`. `AC-008` persistence observed after a redeploy. `AC-012` stays PARTIAL until all actor workflows are demonstrated on the live site. Browser checks: keyboard, narrow window and second browser reported working on Edge 159.0.4402.55 and Chrome 158.0.8127.108, so the earlier "NOT EXECUTED" browser notes are superseded. Timing (`NFR-PER-001`) is still not measured.
